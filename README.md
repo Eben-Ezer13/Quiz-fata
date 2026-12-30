@@ -1,6 +1,12 @@
-# Quiz fata × CESAM
+# fata Maroc : quiz et challenges
 
-Quiz de fin de séance de la session d'information fata × CESAM (02 janvier 2027, 21h00 GMT, Google Meet).
+Site de la communauté fata Maroc, créé pour la session d'information fata × CESAM (02 janvier 2027, 21h00 GMT, Google Meet).
+
+- **Quiz** (`#quiz`) : le quiz de fin de séance
+- **Challenges** (`#challenges`) : l'Africa GO PRO Challenge, les XP et le classement général de la plateforme fata
+- **Contact** (`#maroc`) : rejoindre fata Maroc sur WhatsApp
+
+## Le quiz
 
 - 8 questions, 1 minute chacune, avec une option sans chronomètre
 - Correction et explication après chaque réponse

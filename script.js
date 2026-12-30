@@ -36,6 +36,7 @@
   const play = document.getElementById('play');
   const stage = document.getElementById('stage');
   const live = document.getElementById('live');
+  const nav = [...document.querySelectorAll('.nav a')];
   const layers = [...stage.children];
   const brace = '<svg viewBox="0 0 60 400"><path d="M52 12C28 12 28 28 28 60V150C28 184 20 200 6 200C20 200 28 216 28 250V340C28 372 28 388 52 388"/></svg>';
   layers.forEach(l => { l.innerHTML = `<div class="figure">${brace}<b></b>${brace}</div><div class="unit"></div>`; });
@@ -78,6 +79,13 @@
     });
   }
 
+  function link(cls, text, href) {
+    const a = el('a', cls, text);
+    a.href = href;
+    if (!href.startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; }
+    return a;
+  }
+
   function screen(...nodes) {
     const s = el('section', 'screen');
     s.append(...nodes);
@@ -99,6 +107,7 @@
   /* ---------- Accueil ---------- */
   function start() {
     const total = QUESTIONS.length;
+    document.body.classList.remove('playing');
     setStage(total, 'questions', .42);
 
     const label = el('label', 'check');
@@ -112,6 +121,7 @@
       timed = !box.checked;
       n = 0;
       answers = [];
+      document.body.classList.add('playing');
       question();
     }));
 
@@ -121,7 +131,10 @@
       actions,
       label
     ];
-    if (readBest()) nodes.push(el('p', 'best', `Votre meilleur score : ${readBest()} sur ${total}`));
+    const partner = el('div', 'partner');
+    partner.innerHTML = '<img src="assets/cesam.png" width="498" height="612" alt="Logo du CESAM"><p>Quiz de la session d\'information fata, en partenariat avec le CESAM</p>';
+    nodes.push(partner);
+    if (readBest()) nodes.splice(4, 0, el('p', 'best', `Votre meilleur score : ${readBest()} sur ${total}`));
     screen(...nodes);
   }
 
@@ -215,6 +228,7 @@
     const total = QUESTIONS.length;
     const score = answers.filter(a => a.ok).length;
     const best = saveBest(score);
+    document.body.classList.remove('playing');
     setStage(score, `sur ${total}`, 0);
     stage.getBoundingClientRect(); // fixe le niveau zéro avant l'animation
     requestAnimationFrame(() => setStage(score, `sur ${total}`, score / total));
@@ -225,18 +239,10 @@
     line.append('Votre score : ', el('b', '', `${score} sur ${total}`), '. Meilleur score : ', el('b', '', `${best} sur ${total}`), '.');
 
     const actions = el('div', 'actions');
-    const app = el('a', 'btn sun', 'Rejoindre fata');
-    app.href = 'https://fata.app';
-    app.target = '_blank';
-    app.rel = 'noopener';
-    actions.append(app, button('btn', 'Rejouer', start));
+    actions.append(link('btn sun', 'Rejoindre fata', 'https://fata.app'), button('btn', 'Rejouer', start), link('btn', 'Voir les challenges', '#challenges'));
 
     const join = el('div', 'join');
-    join.innerHTML = `
-      <h2>Rejoignez la communauté fata Maroc</h2>
-      <p>Vous voulez en faire partie ? Tout le monde est le bienvenu. Écrivez-moi sur WhatsApp au <b style="white-space:nowrap">+212 674 072 510</b>.</p>
-      <a class="btn main" target="_blank" rel="noopener"><svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 20.500l1.300-4.300A8.600 8.600 0 1 1 8 19.300z"/><path d="M9 8.200c-.7.600-.6 1.900.6 3.500 1.300 1.800 3.200 3 4.400 2.900 1-.1 1.600-1 1.400-1.600l-1.900-1-.9.900c-1-.4-1.900-1.300-2.300-2.200l.8-.9-.8-1.900c-.4-.2-.9-.1-1.300.3z"/></svg>Écrire sur WhatsApp</a>`;
-    join.querySelector('a').href = WHATSAPP;
+    join.append(el('h2', '', 'Rejoignez la communauté fata Maroc'), inviteText(), whatsappButton('btn main'));
 
     const review = el('div', 'review');
     const list = el('ol');
@@ -258,6 +264,85 @@
     title.focus({ preventScroll: true });
   }
 
+  /* ---------- fata Maroc ---------- */
+  function inviteText() {
+    const p = el('p');
+    p.innerHTML = 'Vous voulez en faire partie ? Tout le monde est le bienvenu. Écrivez-moi sur WhatsApp au <b class="tel">+212 674 072 510</b>.';
+    return p;
+  }
+
+  function whatsappButton(cls) {
+    const a = link(cls, '', WHATSAPP);
+    a.innerHTML = '<svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 20.500l1.300-4.300A8.600 8.600 0 1 1 8 19.300z"/><path d="M9 8.200c-.7.600-.6 1.900.6 3.500 1.300 1.800 3.200 3 4.400 2.900 1-.1 1.600-1 1.400-1.600l-1.900-1-.9.900c-1-.4-1.900-1.300-2.300-2.200l.8-.9-.8-1.900c-.4-.2-.9-.1-1.300.3z"/></svg>Écrire sur WhatsApp';
+    return a;
+  }
+
+  function maroc() {
+    setStage('+1', 'fata Maroc', .55);
+    const box = el('div', 'invite');
+    const text = el('div');
+    const lead = inviteText();
+    lead.className = 'lead';
+    const actions = el('div', 'actions');
+    actions.append(whatsappButton('btn main big'));
+    text.append(lead, actions);
+    const qr = el('figure', 'qr');
+    qr.innerHTML = '<img src="assets/whatsapp-qr.png" width="780" height="784" alt="QR code qui ouvre la conversation WhatsApp au +212 674072510"><figcaption>Scannez pour m\'écrire</figcaption>';
+    box.append(text, qr);
+    screen(heading('Rejoignez la communauté fata Maroc'), box);
+  }
+
+  /* ---------- Challenges ---------- */
+  function challenges() {
+    setStage('XP', 'à gagner sur fata', .7);
+
+    const card = el('article', 'gopro');
+    card.innerHTML = `
+      <p class="state">Challenge terminé</p>
+      <h2>Africa <span>GO PRO</span> Challenge</h2>
+      <p>Une initiative de fata school pour la jeunesse africaine.</p>
+      <dl>
+        <div><dt>Objectif</dt><dd>100 000 XP</dd></div>
+        <div><dt>À gagner</dt><dd>6 mois de fata Pro</dd></div>
+        <div><dt>Durée</dt><dd>Du 15 novembre au 15 décembre 2026</dd></div>
+      </dl>`;
+
+    const how = el('div', 'how');
+    how.innerHTML = `
+      <h2>D'autres challenges vous attendent sur la plateforme</h2>
+      <ol class="stairs">
+        <li><b>Relevez un challenge</b><span>Ils sont organisés directement sur fata.</span></li>
+        <li><b>Gagnez des XP</b><span>Chaque challenge vous en rapporte.</span></li>
+        <li><b>Montez au classement général</b><span>Plus vous avez d'XP, plus votre place est haute.</span></li>
+      </ol>`;
+
+    const actions = el('div', 'actions');
+    actions.append(link('btn main', 'Relever un challenge sur fata', 'https://fata.app'), link('btn', 'Rejoindre fata Maroc', '#maroc'));
+    screen(heading('Gagnez des XP, grimpez au classement'), card, how, actions);
+  }
+
+  function heading(text) {
+    const h = el('h1', '', text);
+    h.tabIndex = -1;
+    return h;
+  }
+
+  /* ---------- Pages (#quiz, #challenges, #maroc) ---------- */
+  function route(e) {
+    clearInterval(timer);
+    document.body.classList.remove('playing');
+    live.textContent = '';
+    const page = { '#challenges': challenges, '#maroc': maroc }[location.hash] || start;
+    const hash = page === start ? '#quiz' : location.hash;
+    nav.forEach(a => a.getAttribute('href') === hash ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    page();
+    const h = play.querySelector('h1');
+    if (e && h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+  window.addEventListener('hashchange', route);
+  // Le logo ramène à l'accueil même si l'adresse contient déjà #quiz
+  document.querySelector('.brand').addEventListener('click', () => { if (location.hash === '#quiz') route(true); });
+
   /* ---------- Clavier : A à D ou 1 à 4 ---------- */
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -266,5 +351,5 @@
     if (opt && e.key.length === 1) opt.click();
   });
 
-  start();
+  route();
 })();
