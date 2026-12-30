@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quiz fata × CESAM</title>
+  <meta name="description" content="8 questions, 1 minute chacune : qu'avez-vous retenu de la session d'information fata × CESAM ?">
+  <meta property="og:title" content="Quiz fata × CESAM">
+  <meta property="og:description" content="8 questions, 1 minute chacune. Qu'avez-vous retenu ?">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="assets/fata.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <img class="fata" src="assets/fata.png" width="181" height="67" alt="fata">
+  <span aria-hidden="true">×</span>
+  <img class="cesam" src="assets/cesam.png" width="498" height="612" alt="CESAM">
+</header>
+
+<!-- Panneau animé : deux couches identiques, la seconde se révèle selon le niveau -->
+<div class="stage" id="stage" aria-hidden="true">
+  <div class="layer"></div>
+  <div class="layer fill"></div>
+</div>
+
+<main class="play" id="play">
+  <noscript><p>Activez JavaScript pour jouer au quiz.</p></noscript>
+</main>
+
+<p class="sr" id="live" aria-live="assertive"></p>
+<div class="band" aria-hidden="true"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

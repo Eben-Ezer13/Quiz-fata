@@ -1,0 +1,270 @@
+(() => {
+  'use strict';
+
+  const SECONDS = 60;
+  const BEST_KEY = 'fata-cesam-quiz-best';
+  const WHATSAPP = 'https://wa.me/212674072510?text=' + encodeURIComponent('Bonjour, je souhaite rejoindre la communauté fata Maroc.');
+
+  // La première réponse de chaque liste est la bonne ; l'ordre est mélangé à l'affichage.
+  const QUESTIONS = [
+    { q: 'Quel est le statut de fata.school ?',
+      a: ['Une association à but non lucratif, loi de 1901', 'Une université publique', 'Une société cotée en bourse', 'Une agence gouvernementale'],
+      why: 'fata.school est une association à but non lucratif de droit français, régie par la loi de 1901.' },
+    { q: 'Quel est le rôle de fata.dev ?',
+      a: ["Créer des logiciels d'apprentissage du numérique", 'Vendre des ordinateurs', 'Fournir un accès à Internet', 'Délivrer des diplômes universitaires'],
+      why: "fata.dev est une entreprise sociale qui crée des logiciels d'apprentissage du numérique." },
+    { q: 'Combien de questions contient le quiz du jour ?',
+      a: ['10', '5', '20', '50'],
+      why: 'Le quiz du jour compte 10 questions, avec le langage et la difficulté au choix, sans compte.' },
+    { q: "Sur quelles plateformes l'application fata est-elle disponible ?",
+      a: ['iOS, Android et Web', 'iOS uniquement', 'Android uniquement', 'Web uniquement'],
+      why: 'fata est disponible sur trois plateformes : iOS, Android et Web.' },
+    { q: 'Que se passe-t-il après avoir utilisé fata hors connexion ?',
+      a: ['Tout se synchronise au retour du réseau', 'La progression est effacée', 'Il faut créer un nouveau compte', "Il faut réinstaller l'application"],
+      why: 'Le mode hors connexion permet de continuer sans réseau, puis se synchronise au retour de la connexion.' },
+    { q: "Que comprend l'offre Core ?",
+      a: ['Les contenus débutant et intermédiaire, gratuitement', 'Les parcours de carrière', "La gestion d'équipe et les rapports", 'Uniquement les contenus avancés'],
+      why: "L'offre Core est gratuite et donne accès aux contenus débutant et intermédiaire." },
+    { q: "Quel est le prix mensuel de l'offre Organisation ?",
+      a: ['25 $ par siège', '5 $ par siège', '50 $ par siège', '250 $ par siège'],
+      why: "L'offre Organisation coûte 25 $ par siège et par mois ou 250 $ par an, à partir de 5 sièges." },
+    { q: 'En quoi consiste la répétition espacée ?',
+      a: ['Réviser à intervalles réguliers pour mieux retenir', 'Tout réviser la veille', 'Lire une leçon une seule fois', 'Apprendre sans jamais réviser'],
+      why: "Revoir une notion à intervalles réguliers limite l'oubli : la mémorisation remonte à chaque révision." }
+  ];
+
+  const play = document.getElementById('play');
+  const stage = document.getElementById('stage');
+  const live = document.getElementById('live');
+  const layers = [...stage.children];
+  const brace = '<svg viewBox="0 0 60 400"><path d="M52 12C28 12 28 28 28 60V150C28 184 20 200 6 200C20 200 28 216 28 250V340C28 372 28 388 52 388"/></svg>';
+  layers.forEach(l => { l.innerHTML = `<div class="figure">${brace}<b></b>${brace}</div><div class="unit"></div>`; });
+
+  let n = 0;
+  let answers = [];     // { ok, given } par question
+  let timed = true;
+  let timer = null;
+
+  /* ---------- Outils ---------- */
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function button(cls, text, fn) {
+    const b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function setStage(figure, unit, level, mode = '') {
+    stage.className = 'stage ' + mode;
+    stage.style.setProperty('--level', level);
+    layers.forEach(l => {
+      l.querySelector('b').textContent = figure;
+      l.querySelector('.unit').textContent = unit;
+    });
+  }
+
+  function screen(...nodes) {
+    const s = el('section', 'screen');
+    s.append(...nodes);
+    play.replaceChildren(s);
+    play.scrollTop = 0;
+    return s;
+  }
+
+  function readBest() {
+    try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) { return 0; }
+  }
+
+  function saveBest(score) {
+    const best = Math.max(score, readBest());
+    try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* stockage indisponible */ }
+    return best;
+  }
+
+  /* ---------- Accueil ---------- */
+  function start() {
+    const total = QUESTIONS.length;
+    setStage(total, 'questions', .42);
+
+    const label = el('label', 'check');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = !timed;
+    label.append(box, 'Jouer sans chronomètre');
+
+    const actions = el('div', 'actions');
+    actions.append(button('btn main big', 'Commencer le quiz', () => {
+      timed = !box.checked;
+      n = 0;
+      answers = [];
+      question();
+    }));
+
+    const nodes = [
+      el('h1', '', "Qu'avez-vous retenu de fata ?"),
+      el('p', 'lead', `${total} questions, 1 minute chacune. Une explication suit chaque réponse et votre score s'affiche à la fin.`),
+      actions,
+      label
+    ];
+    if (readBest()) nodes.push(el('p', 'best', `Votre meilleur score : ${readBest()} sur ${total}`));
+    screen(...nodes);
+  }
+
+  /* ---------- Question ---------- */
+  function stepBar() {
+    const bar = el('div', 'steps');
+    bar.setAttribute('aria-hidden', 'true');
+    QUESTIONS.forEach((_, i) => bar.append(el('i', answers[i] ? (answers[i].ok ? 'ok' : 'ko') : i === n ? 'now' : '')));
+    return bar;
+  }
+
+  function question() {
+    const item = QUESTIONS[n];
+    const total = QUESTIONS.length;
+    const last = n === total - 1;
+    live.textContent = '';
+
+    const head = el('div', 'head');
+    head.append(el('span', '', `Question ${n + 1} sur ${total}`), stepBar());
+    const title = el('h2', '', item.q);
+    title.tabIndex = -1;
+
+    const opts = el('div', 'opts');
+    const after = el('div', 'after');
+    after.setAttribute('aria-live', 'polite');
+
+    shuffle(item.a).forEach((text, i) => {
+      const b = button('opt', null, () => answer(text));
+      b.dataset.value = text;
+      const key = el('kbd', '', 'ABCD'[i]);
+      key.setAttribute('aria-hidden', 'true');
+      b.append(key, el('span', '', text), el('em'));
+      opts.append(b);
+    });
+
+    screen(head, title, opts, after);
+    title.focus({ preventScroll: true });
+
+    if (timed) countdown(); else setStage(n + 1, `sur ${total}`, (n + 1) / total);
+
+    function countdown() {
+      const end = Date.now() + SECONDS * 1000;
+      let shown = SECONDS;
+      setStage(SECONDS, 'secondes', 1);
+      timer = setInterval(() => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        if (left === shown) return;
+        shown = left;
+        setStage(left, left > 1 ? 'secondes' : 'seconde', left / SECONDS, 'run');
+        if (left === 10) live.textContent = '10 secondes restantes';
+        if (left === 0) answer(null);
+      }, 200);
+    }
+
+    function answer(given) {
+      if (answers[n]) return;
+      clearInterval(timer);
+      const right = item.a[0];
+      const ok = given === right;
+      answers[n] = { ok, given };
+
+      [...opts.children].forEach(b => {
+        b.setAttribute('aria-disabled', 'true');
+        const mark = b.dataset.value === right ? 'ok' : b.dataset.value === given ? 'ko' : '';
+        if (!mark) return;
+        b.classList.add(mark);
+        b.lastChild.textContent = mark === 'ok' ? '✓' : '✗';
+        b.lastChild.setAttribute('role', 'img');
+        b.lastChild.setAttribute('aria-label', mark === 'ok' ? 'bonne réponse' : 'votre réponse, incorrecte');
+      });
+      head.lastChild.replaceWith(stepBar());
+
+      const verdict = ok ? 'Correct' : given === null ? 'Temps écoulé' : 'Incorrect';
+      setStage(ok ? '✓' : '✗', verdict, 1, ok ? 'right' : 'wrong');
+
+      const p = el('p');
+      p.append(el('b', ok ? 't-ok' : 't-ko', verdict + '. '), item.why);
+      const next = button('btn main', last ? 'Voir mes résultats' : 'Question suivante', () => {
+        if (last) return results();
+        n++;
+        question();
+      });
+      after.append(p, next);
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  /* ---------- Résultats ---------- */
+  function results() {
+    const total = QUESTIONS.length;
+    const score = answers.filter(a => a.ok).length;
+    const best = saveBest(score);
+    setStage(score, `sur ${total}`, 0);
+    stage.getBoundingClientRect(); // fixe le niveau zéro avant l'animation
+    requestAnimationFrame(() => setStage(score, `sur ${total}`, score / total));
+
+    const title = el('h1', '', score === total ? 'Sans faute, bravo !' : score >= total * .6 ? 'Très bon résultat !' : 'Une révision, et on recommence ?');
+    title.tabIndex = -1;
+    const line = el('p', 'best');
+    line.append('Votre score : ', el('b', '', `${score} sur ${total}`), '. Meilleur score : ', el('b', '', `${best} sur ${total}`), '.');
+
+    const actions = el('div', 'actions');
+    const app = el('a', 'btn sun', 'Rejoindre fata');
+    app.href = 'https://fata.app';
+    app.target = '_blank';
+    app.rel = 'noopener';
+    actions.append(app, button('btn', 'Rejouer', start));
+
+    const join = el('div', 'join');
+    join.innerHTML = `
+      <h2>Rejoignez la communauté fata Maroc</h2>
+      <p>Vous voulez en faire partie ? Tout le monde est le bienvenu. Écrivez-moi sur WhatsApp au <b style="white-space:nowrap">+212 674 072 510</b>.</p>
+      <a class="btn main" target="_blank" rel="noopener"><svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 20.500l1.300-4.300A8.600 8.600 0 1 1 8 19.300z"/><path d="M9 8.200c-.7.600-.6 1.900.6 3.500 1.300 1.800 3.200 3 4.400 2.900 1-.1 1.600-1 1.400-1.600l-1.900-1-.9.900c-1-.4-1.900-1.300-2.300-2.200l.8-.9-.8-1.900c-.4-.2-.9-.1-1.300.3z"/></svg>Écrire sur WhatsApp</a>`;
+    join.querySelector('a').href = WHATSAPP;
+
+    const review = el('div', 'review');
+    const list = el('ol');
+    QUESTIONS.forEach((q, i) => {
+      const { ok, given } = answers[i];
+      const li = el('li');
+      const mark = el('i', 'mark ' + (ok ? 'ok' : 'ko'), ok ? '✓' : '✗');
+      mark.style.fontStyle = 'normal';
+      mark.setAttribute('role', 'img');
+      mark.setAttribute('aria-label', ok ? 'Correct' : 'Incorrect');
+      const text = el('div');
+      text.append(el('b', '', q.q), el('span', '', ok ? q.a[0] : `Bonne réponse : ${q.a[0]}. ${given === null ? 'Temps écoulé.' : 'Votre réponse : ' + given + '.'}`));
+      li.append(mark, text);
+      list.append(li);
+    });
+    review.append(el('h2', '', 'Vos réponses'), list);
+
+    screen(title, line, actions, join, review);
+    title.focus({ preventScroll: true });
+  }
+
+  /* ---------- Clavier : A à D ou 1 à 4 ---------- */
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const i = Math.max('abcd'.indexOf(e.key.toLowerCase()), '1234'.indexOf(e.key));
+    const opt = document.querySelectorAll('.opt')[i];
+    if (opt && e.key.length === 1) opt.click();
+  });
+
+  start();
+})();
