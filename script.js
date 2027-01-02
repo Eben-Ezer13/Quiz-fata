@@ -296,29 +296,50 @@
   function challenges() {
     setStage('XP', 'à gagner sur fata', .7);
 
-    const card = el('article', 'gopro');
-    card.innerHTML = `
-      <p class="state">Challenge terminé</p>
-      <h2>Africa <span>GO PRO</span> Challenge</h2>
-      <p>Une initiative de fata school pour la jeunesse africaine.</p>
+    const app = el('article', 'inapp');
+    app.innerHTML = `
+      <h2>Dans l'application</h2>
       <dl>
-        <div><dt>Objectif</dt><dd>100 000 XP</dd></div>
-        <div><dt>À gagner</dt><dd>6 mois de fata Pro</dd></div>
-        <div><dt>Durée</dt><dd>Du 15 novembre au 15 décembre 2026</dd></div>
+        <div><dt>Quiz du jour</dt><dd>10 questions, un nouveau chaque jour</dd></div>
+        <div><dt>Défis entre amis</dt><dd>Vous les lancez ou vous les recevez</dd></div>
+        <div><dt>Challenges XP</dt><dd>Un objectif d'XP à atteindre</dd></div>
       </dl>`;
 
     const how = el('div', 'how');
     how.innerHTML = `
-      <h2>D'autres challenges vous attendent sur la plateforme</h2>
+      <h2>Comment monter au classement</h2>
       <ol class="stairs">
         <li><b>Relevez un challenge</b><span>Ils sont organisés directement sur fata.</span></li>
         <li><b>Gagnez des XP</b><span>Chaque challenge vous en rapporte.</span></li>
         <li><b>Montez au classement général</b><span>Plus vous avez d'XP, plus votre place est haute.</span></li>
       </ol>`;
 
+    const asso = el('div', 'how');
+    asso.innerHTML = `
+      <h2>Les challenges avec l'association</h2>
+      <ul class="cards">
+        <li><span>MIABE Hackathon 2026</span><b>1 440 participants</b><span>En ligne, dans 8 pays. Accès Pro et certificat pour les qualifiés.</span></li>
+        <li><span>DevFest Lomé 2026</span><b>30 000 XP en une semaine</b><span>Ou 5 000 XP le jour même, pour gagner des cadeaux fata.</span></li>
+        <li><span>DevFest Nairobi 2025</span><b>311 participants</b><span>Avec GDG Nairobi, pour continuer à pratiquer après le DevFest.</span></li>
+        <li><span>Guinée, janvier 2025</span><b>2 ordinateurs portables à gagner</b><span>Une gagnante et un gagnant, par tirage au sort.</span></li>
+      </ul>`;
+
+    const activities = el('div', 'how');
+    activities.innerHTML = `
+      <h2>Les activités de l'association</h2>
+      <ul class="activities">
+        <li><b>Masterclass HTML et CSS</b><span>Conakry, 25 juillet 2026</span></li>
+        <li><b>Masterclass en ligne : Internet et le Web</b><span>1er novembre 2026</span></li>
+        <li><b>Hackathon : une nuit de code avec 22 équipes</b><span>Nairobi, 25 et 26 septembre 2026</span></li>
+        <li><b>Journée d'orientation après le bac</b><span>Abidjan, 8 août 2026</span></li>
+        <li><b>Forum des métiers du numérique</b><span>Abomey-Calavi, 18 juillet 2026</span></li>
+        <li><b>DevFest : un stand et un challenge XP</b><span>Lomé, 12 et 13 décembre 2026</span></li>
+      </ul>
+      <p class="source">Source : <a href="https://fata.school/fr/actions" target="_blank" rel="noopener">fata.school/fr/actions</a></p>`;
+
     const actions = el('div', 'actions');
     actions.append(link('btn main', 'Relever un challenge sur fata', 'https://fata.app'), link('btn', 'Rejoindre fata Maroc', '#maroc'));
-    screen(heading('Gagnez des XP, grimpez au classement'), card, how, actions);
+    screen(heading('Gagnez des XP, grimpez au classement'), app, how, asso, activities, actions);
   }
 
   function heading(text) {
